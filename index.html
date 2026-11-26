@@ -177,6 +177,15 @@ input[type=search]:focus{border-color:var(--focus);outline:none}
 .rule b{display:block;font-family:var(--font-display);font-size:1.5rem;line-height:1.1;margin-bottom:4px}
 footer{margin-top:64px;padding:28px 0 56px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
 footer ul{padding-left:20px;margin:8px 0 0}
+/* popup d'envoi */
+.overlay{position:fixed;inset:0;background:rgba(10,16,20,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--card);color:var(--ink);border-radius:18px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}
+.dlg input[type=text],.dlg textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+.dlg textarea{font-size:.85rem;line-height:1.4;resize:vertical}
+.dlg input:focus,.dlg textarea:focus{border-color:var(--focus);outline:none}
+.small{font-size:.9rem;color:var(--muted)}
+a.btn{display:inline-block;text-decoration:none;text-align:center}
+a.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -233,7 +242,7 @@ footer ul{padding-left:20px;margin:8px 0 0}
   <div class="head">
     <span class="num">3</span>
     <h2>Le défi tri</h2>
-    <p class="lead">Dix déchets, une seule bonne destination. Clique sur la réponse, ou appuie sur les touches 1 à 7 de ton clavier.</p>
+    <p class="lead">Une seule bonne destination par déchet. Choisis le défi rapide (10 questions) pour t'entraîner, ou le test complet (60 questions) : à la fin, tu peux envoyer ton résultat et tes erreurs à ton professeur. Clique sur la réponse, ou appuie sur les touches 1 à 7 de ton clavier.</p>
   </div>
   <div class="tool game" id="game" aria-live="off"></div>
 </section>
@@ -553,24 +562,30 @@ $("q").addEventListener("input",renderResults);
 renderFilters(); renderResults();
 
 /* ---------- Jeu ---------- */
-var G = {deck:[],i:0,score:0,streak:0,best:0,answered:false,missed:[],done:false,reviewing:false};
-var TOTAL = 10;
+var G = {deck:[],i:0,score:0,streak:0,best:0,answered:false,missed:[],wrong:[],done:false,reviewing:false,mode:"rapide"};
+var MODES = {rapide:10, complet:60};
+var MODELABEL = {rapide:"Défi rapide", complet:"Test complet"};
+var TEACHER = "aurelien.stas@arcro.be";
 
-function buildDeck(){
-  var picked = [], rest = ITEMS.slice();
-  DEST.forEach(function(d){
-    var pool = ITEMS.filter(function(x){return x.d===d.id;});
-    var p = pool[Math.floor(Math.random()*pool.length)];
-    picked.push(p);
-    rest.splice(rest.indexOf(p),1);
-  });
-  picked = picked.concat(shuffle(rest).slice(0,TOTAL-picked.length));
-  return shuffle(picked);
+function buildDeck(n){
+  var pools = {};
+  DEST.forEach(function(d){pools[d.id]=shuffle(ITEMS.filter(function(x){return x.d===d.id;}));});
+  var out = [];
+  while(out.length<n){
+    var added = false;
+    shuffle(DEST).forEach(function(d){
+      if(out.length<n && pools[d.id].length){out.push(pools[d.id].pop());added=true;}
+    });
+    if(!added){break;}
+  }
+  return shuffle(out);
 }
-function startGame(deck){
+function startGame(deck,mode){
+  closeModal();
   G.reviewing = !!deck;
-  G.deck = deck || buildDeck();
-  G.i = 0; G.score = 0; G.streak = 0; G.best = 0; G.answered = false; G.missed = []; G.done = false;
+  if(mode){G.mode = mode;}
+  G.deck = deck || buildDeck(MODES[G.mode]);
+  G.i = 0; G.score = 0; G.streak = 0; G.best = 0; G.answered = false; G.missed = []; G.wrong = []; G.done = false;
   renderGame();
 }
 function renderGame(){
@@ -579,7 +594,7 @@ function renderGame(){
   var cur = G.deck[G.i], n = G.deck.length;
   el.innerHTML =
     '<div class="gtop"><div class="stats"><span>Question '+(G.i+1)+' / '+n+'</span><span>Score : '+G.score+'</span><span>Série : '+G.streak+'</span></div>'+
-    '<button class="btn ghost" type="button" id="restart">Nouvelle partie</button></div>'+
+    '<div class="row">'+Object.keys(MODES).map(function(m){return '<button class="btn'+(m===G.mode&&!G.reviewing?'':' ghost')+'" type="button" data-mode="'+m+'">'+MODELABEL[m]+' ('+MODES[m]+')</button>';}).join("")+'</div></div>'+
     '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+G.i+'"><i style="width:'+(G.i/n*100)+'%"></i></div>'+
     '<div class="item"><small>Où va ce déchet ?</small><h3>'+cur.n+'</h3></div>'+
     '<div class="answers" role="group" aria-label="Choisis la destination">'+
@@ -587,7 +602,9 @@ function renderGame(){
     '</div>'+
     '<div class="feedback" id="fb" role="status"><span>Choisis une destination.</span></div>'+
     '<div class="row" id="nextrow"></div>';
-  $("restart").addEventListener("click",function(){startGame();});
+  Array.prototype.forEach.call(el.querySelectorAll("[data-mode]"),function(b){
+    b.addEventListener("click",function(){startGame(null,b.getAttribute("data-mode"));});
+  });
   Array.prototype.forEach.call(el.querySelectorAll(".ans"),function(b){
     b.addEventListener("click",function(){answer(b.getAttribute("data-d"));});
   });
@@ -597,7 +614,7 @@ function answer(id){
   if(G.answered || G.done){return;}
   G.answered = true;
   var cur = G.deck[G.i], ok = id===cur.d;
-  if(ok){G.score++;G.streak++;if(G.streak>G.best){G.best=G.streak;}}else{G.streak=0;G.missed.push(cur);}
+  if(ok){G.score++;G.streak++;if(G.streak>G.best){G.best=G.streak;}}else{G.streak=0;G.missed.push(cur);G.wrong.push({n:cur.n,chosen:id,correct:cur.d});}
   Array.prototype.forEach.call($("game").querySelectorAll(".ans"),function(b){
     var d=b.getAttribute("data-d"); b.disabled = true;
     if(d===cur.d){b.classList.add("right");}
@@ -612,7 +629,6 @@ function answer(id){
   nb.addEventListener("click",function(){
     if(last){G.done=true;}else{G.i++;}
     renderGame();
-    var h = $("game").querySelector(".item h3"); if(h){h.setAttribute("tabindex","-1");}
   });
   nb.focus({preventScroll:true});
   var stats = $("game").querySelector(".stats");
@@ -624,24 +640,124 @@ function renderFinal(){
             s>=Math.ceil(n*0.8) ? "Très solide. Quelques détails à revoir." :
             s>=Math.ceil(n*0.5) ? "Bon début. Relis les cartes des destinations où tu as hésité." :
             "Ce n'est que le début : parcours le guide, puis rejoue.";
-  var best = parseInt(store("tri-best")||"0",10);
+  var key = "tri-best-"+G.mode;
+  var best = parseInt(store(key)||"0",10);
   var line = "";
   if(!G.reviewing){
-    if(s>best){store("tri-best",String(s)); line = '<p>Nouveau record personnel sur cet appareil : '+s+' / '+n+'.</p>';}
+    if(s>best){store(key,String(s)); line = '<p>Nouveau record personnel sur cet appareil : '+s+' / '+n+'.</p>';}
     else if(best){line = '<p>Ton record sur cet appareil : '+best+' / '+n+'.</p>';}
   }
   $("game").innerHTML =
     '<div class="final"><div class="big">'+s+' / '+n+'</div><p>'+msg+'</p>'+
     '<p>Meilleure série : '+G.best+' bonne'+(G.best>1?"s":"")+' réponse'+(G.best>1?"s":"")+' d\'affilée.</p>'+line+
-    (G.missed.length ? '<h3 style="margin-top:8px">À revoir</h3><div class="missed">'+G.missed.map(function(it){return '<div class="res"><b>'+it.n+'</b>'+chip(it.d)+'<p>'+it.t+'</p></div>';}).join("")+'</div>' : '')+
-    '<div class="row"><button class="btn" type="button" id="again">Rejouer</button>'+
-    (G.missed.length?'<button class="btn ghost" type="button" id="redo">Refaire mes erreurs</button>':'')+'</div></div>';
-  $("again").addEventListener("click",function(){startGame();});
+    (G.missed.length ? '<h3 style="margin-top:8px">À revoir ('+G.missed.length+')</h3><div class="missed">'+G.missed.map(function(it){return '<div class="res"><b>'+it.n+'</b>'+chip(it.d)+'<p>'+it.t+'</p></div>';}).join("")+'</div>' : '')+
+    '<div class="row">'+
+    (G.reviewing?'':'<button class="btn" type="button" id="send">Envoyer mon résultat à mon professeur</button>')+
+    '<button class="btn ghost" type="button" id="again">Rejouer</button>'+
+    (G.missed.length?'<button class="btn ghost" type="button" id="redo">Refaire mes erreurs</button>':'')+
+    (G.mode==="rapide"&&!G.reviewing?'<button class="btn ghost" type="button" id="full">Passer au test complet (60)</button>':'')+'</div></div>';
+  $("again").addEventListener("click",function(){startGame(null,G.reviewing?G.mode:null);});
   if($("redo")){$("redo").addEventListener("click",function(){startGame(shuffle(G.missed));});}
+  if($("full")){$("full").addEventListener("click",function(){startGame(null,"complet");});}
+  if($("send")){
+    $("send").addEventListener("click",openModal);
+    if(G.mode==="complet"){openModal();}
+  }
 }
+
+/* ---------- Envoi du résultat ---------- */
+function buildReport(name){
+  var n = G.deck.length, pct = Math.round(G.score/n*100);
+  var head = "Nom : "+(name||"…")+"\nDate : "+new Date().toLocaleString("fr-BE")+"\nÉpreuve : "+MODELABEL[G.mode]+" ("+n+" questions)\nRésultat : "+G.score+" / "+n+" ("+pct+" %)\nMeilleure série : "+G.best+"\n\n";
+  var errs = G.wrong.map(function(w){return "- "+w.n+" : réponse donnée « "+D[w.chosen].name+" », bonne réponse « "+D[w.correct].name+" »";});
+  var full = head + (errs.length ? "Erreurs ("+errs.length+") :\n"+errs.join("\n") : "Aucune erreur.");
+  var subject = "Test de tri Bruxelles : "+(name||"…")+", "+G.score+" / "+n;
+  var body = head, truncated = false;
+  if(errs.length){
+    body += "Erreurs ("+errs.length+") :\n";
+    for(var i=0;i<errs.length;i++){
+      if(encodeURIComponent(body+errs[i]+"\n").length > 1500){truncated = true; break;}
+      body += errs[i]+"\n";
+    }
+    if(truncated){body += "… (liste complète : voir le message suivant, ou à coller depuis le bouton Copier)";}
+  } else {body += "Aucune erreur.";}
+  return {full:full,subject:subject,body:body,truncated:truncated};
+}
+var lastFocus = null;
+function closeModal(){
+  var o = $("ov"); if(o){o.parentNode.removeChild(o);}
+  document.removeEventListener("keydown",modalKeys,true);
+  if(lastFocus && lastFocus.focus){try{lastFocus.focus();}catch(e){} lastFocus=null;}
+}
+function modalKeys(e){
+  if(e.key==="Escape"){e.preventDefault();closeModal();return;}
+  if(e.key==="Tab"){
+    var f = $("ov").querySelectorAll("input,textarea,button,a[href]");
+    if(!f.length){return;}
+    var first=f[0], last=f[f.length-1];
+    if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
+  }
+}
+function openModal(){
+  if($("ov")){return;}
+  lastFocus = document.activeElement;
+  var n = G.deck.length;
+  var o = document.createElement("div");
+  o.id = "ov"; o.className = "overlay";
+  o.innerHTML =
+    '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">'+
+    '<h3 id="dt">Envoie ton résultat à ton professeur</h3>'+
+    '<p><b>Score : '+G.score+' / '+n+'</b>'+(G.wrong.length?', '+G.wrong.length+' erreur'+(G.wrong.length>1?'s':'')+' :':'. Aucune erreur !')+'</p>'+
+    '<label for="nm"><b>Ton nom et prénom</b></label>'+
+    '<input id="nm" type="text" autocomplete="name" placeholder="Ex. : Camille Dupont">'+
+    '<label for="rep" class="small">Le message qui sera envoyé à '+TEACHER+'</label>'+
+    '<textarea id="rep" readonly rows="9"></textarea>'+
+    '<div class="row"><a class="btn" id="mail" role="button" aria-disabled="true" href="#">Envoyer par e-mail</a>'+
+    '<button class="btn ghost" type="button" id="copy">Copier le résultat</button>'+
+    '<button class="btn ghost" type="button" id="close">Fermer</button></div>'+
+    '<p class="small" id="msg" role="status">Écris ton nom, puis clique sur « Envoyer par e-mail ». Ta messagerie s\'ouvre avec le message prêt : <b>clique sur Envoyer</b> dans ta messagerie pour qu\'il parte. Si rien ne s\'ouvre, copie le résultat et envoie-le à '+TEACHER+'.</p>'+
+    '</div>';
+  document.body.appendChild(o);
+  var nm = $("nm"), rep = $("rep"), mail = $("mail"), msg = $("msg");
+  var saved = store("tri-name"); if(saved){nm.value = saved;}
+  function refresh(){
+    var name = nm.value.trim(), r = buildReport(name);
+    rep.value = r.full;
+    if(name){
+      mail.setAttribute("aria-disabled","false");
+      mail.href = "mailto:"+TEACHER+"?subject="+encodeURIComponent(r.subject)+"&body="+encodeURIComponent(r.body);
+    } else {
+      mail.setAttribute("aria-disabled","true"); mail.href = "#";
+    }
+    return r;
+  }
+  nm.addEventListener("input",function(){refresh(); if(nm.value.trim()){store("tri-name",nm.value.trim());}});
+  mail.addEventListener("click",function(e){
+    if(!nm.value.trim()){e.preventDefault(); msg.textContent = "Écris d'abord ton nom."; nm.focus(); return;}
+    var r = refresh();
+    msg.textContent = "Ta messagerie devrait s'ouvrir avec le message prêt : clique sur Envoyer. "+(r.truncated?"Ta liste d'erreurs est longue : ajoute-la avec le bouton Copier, puis colle-la dans le message. ":"")+"Si rien ne s'ouvre, utilise « Copier le résultat » et envoie-le à "+TEACHER+".";
+  });
+  $("copy").addEventListener("click",function(){
+    if(!nm.value.trim()){msg.textContent = "Écris d'abord ton nom."; nm.focus(); return;}
+    refresh();
+    var done = function(){msg.textContent = "Résultat copié. Colle-le dans un e-mail à "+TEACHER+".";};
+    var fail = function(){rep.focus(); rep.select(); msg.textContent = "Copie automatique impossible : le texte est sélectionné, copie-le avec Ctrl+C.";};
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){navigator.clipboard.writeText(rep.value).then(done,fail);}
+      else{fail();}
+    }catch(e){fail();}
+  });
+  $("close").addEventListener("click",closeModal);
+  o.addEventListener("click",function(e){if(e.target===o){closeModal();}});
+  document.addEventListener("keydown",modalKeys,true);
+  refresh();
+  nm.focus();
+}
+
 document.addEventListener("keydown",function(e){
   var t = e.target && e.target.tagName;
-  if(t==="INPUT"||t==="TEXTAREA"||e.ctrlKey||e.metaKey||e.altKey){return;}
+  if($("ov")||t==="INPUT"||t==="TEXTAREA"||e.ctrlKey||e.metaKey||e.altKey){return;}
   var k = parseInt(e.key,10);
   if(k>=1 && k<=7 && !G.answered && !G.done){
     answer(DEST[k-1].id);
