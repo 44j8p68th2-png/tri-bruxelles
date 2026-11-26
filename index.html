@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trier à Bruxelles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Plan : un guide de terrain pour élèves. Les couleurs des sacs bruxellois sont les couleurs sémantiques,
+   l'interface reste sobre (encre bleu-vert sur fond gris clair). Mise en page : une colonne, sections empilées, grilles de cartes. */
+:root{
+  --paper:#f2f5f1; --card:#ffffff; --ink:#18232b; --muted:#4f5f68; --line:#d3dbd5;
+  --accent:#12453a; --accent-ink:#ffffff; --soft:#e4ece6; --focus:#5b3cc4;
+  --good:#1b7a3d; --bad:#b3261e;
+  --c-blanc:#f4f4ef; --on-blanc:#18232b;
+  --c-bleu:#1f6fd1; --on-bleu:#ffffff;
+  --c-jaune:#f3b800; --on-jaune:#18232b;
+  --c-orange:#ee7615; --on-orange:#18232b;
+  --c-vert:#1f7d3a; --on-vert:#ffffff;
+  --c-verre:#0b7480; --on-verre:#ffffff;
+  --c-reprise:#7b4b94; --on-reprise:#ffffff;
+  --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10181d; --card:#18232b; --ink:#eaf0ec; --muted:#a3b3b9; --line:#2c3b44;
+    --accent:#8ad8bb; --accent-ink:#0c1c17; --soft:#1f2d35; --focus:#b9a6ff;
+    --good:#6fd08d; --bad:#ff8a80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10181d; --card:#18232b; --ink:#eaf0ec; --muted:#a3b3b9; --line:#2c3b44;
+  --accent:#8ad8bb; --accent-ink:#0c1c17; --soft:#1f2d35; --focus:#b9a6ff;
+  --good:#6fd08d; --bad:#ff8a80;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:18px;line-height:1.55}
+h1,h2,h3{font-family:var(--font-display);line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,3.6vw,2.2rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.2rem;font-weight:600}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:56px 0 8px}
+.lead{color:var(--muted);max-width:62ch;margin-top:10px}
+.head{display:flex;flex-direction:column;gap:6px;margin-bottom:24px}
+.num{font-family:var(--font-display);font-weight:600;font-size:.95rem;color:var(--muted)}
+
+/* destination colours */
+.d-blanc{--bg:var(--c-blanc);--fg:var(--on-blanc)}
+.d-bleu{--bg:var(--c-bleu);--fg:var(--on-bleu)}
+.d-jaune{--bg:var(--c-jaune);--fg:var(--on-jaune)}
+.d-orange{--bg:var(--c-orange);--fg:var(--on-orange)}
+.d-vert{--bg:var(--c-vert);--fg:var(--on-vert)}
+.d-verre{--bg:var(--c-verre);--fg:var(--on-verre)}
+.d-reprise{--bg:var(--c-reprise);--fg:var(--on-reprise)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);color:var(--fg);padding:3px 11px;border-radius:999px;font-weight:700;font-size:.85rem;line-height:1.4;border:1.5px solid color-mix(in srgb,var(--fg) 25%,var(--bg));white-space:nowrap}
+.d-blanc .chip,.chip.d-blanc{border-color:#b9bdb4}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:thin}
+.nav a{padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:.95rem;white-space:nowrap;color:var(--muted)}
+.nav a:hover{background:var(--soft);color:var(--ink)}
+
+/* hero */
+.hero{padding:44px 0 8px}
+.kicker{display:inline-block;font-weight:700;font-size:.95rem;color:var(--accent);background:var(--soft);padding:4px 12px;border-radius:999px;margin-bottom:14px}
+.hero p.lead{font-size:1.15rem}
+.bins{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:30px}
+.bin{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:112px;padding:12px;border-radius:14px;background:var(--bg);color:var(--fg);text-decoration:none;border:1.5px solid color-mix(in srgb,var(--fg) 22%,var(--bg));transition:transform .15s}
+.bin:hover{transform:translateY(-3px)}
+.bin b{font-family:var(--font-display);font-size:1.05rem;line-height:1.15}
+.bin span{font-size:.8rem;line-height:1.25;opacity:.92}
+.bin.d-blanc{border-color:#b9bdb4}
+@media (max-width:860px){.bins{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:520px){.bins{grid-template-columns:repeat(2,1fr)}}
+
+/* guide */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card header{background:var(--bg);color:var(--fg);padding:14px 18px}
+.card.d-blanc header{border-bottom:1px solid #b9bdb4}
+.card header h3{font-size:1.35rem}
+.card header p{font-size:.9rem;opacity:.92}
+.card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px;flex:1}
+.lbl{font-family:var(--font-display);font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.lbl.y{color:var(--good)} .lbl.n{color:var(--bad)}
+ul.tight{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.98rem}
+ul.tight li{padding-left:22px;position:relative}
+ul.tight.y li::before{content:"✓";position:absolute;left:0;color:var(--good);font-weight:700}
+ul.tight.n li::before{content:"✗";position:absolute;left:1px;color:var(--bad);font-weight:700}
+.next{margin-top:auto;font-size:.9rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px}
+.next b{color:var(--ink)}
+.note{font-size:.95rem;background:var(--soft);padding:10px 12px;border-radius:10px}
+
+/* search */
+.tool{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.search{display:flex;flex-direction:column;gap:12px}
+.search label{font-weight:700}
+input[type=search]{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+input[type=search]:focus{border-color:var(--focus);outline:none}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.fbtn{font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.fbtn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.count{font-size:.95rem;color:var(--muted)}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:16px}
+.res{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--paper);min-width:0}
+.res b{font-size:1.02rem}
+.res p{font-size:.92rem;color:var(--muted)}
+.res .chip{align-self:flex-start}
+.empty{padding:18px;border:2px dashed var(--line);border-radius:12px;color:var(--muted);margin-top:16px}
+
+/* game */
+.game{display:flex;flex-direction:column;gap:18px}
+.gtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-weight:700}
+.stats span{background:var(--soft);padding:4px 12px;border-radius:999px;font-size:.95rem}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.item{text-align:center;padding:26px 16px;border-radius:16px;background:var(--paper);border:2px solid var(--line)}
+.item small{display:block;color:var(--muted);font-weight:700;margin-bottom:6px}
+.item h3{font-size:clamp(1.5rem,4vw,2.1rem)}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ans{font:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:12px;background:var(--bg);color:var(--fg);border:2px solid color-mix(in srgb,var(--fg) 25%,var(--bg));min-height:64px}
+.ans kbd{font-family:var(--font-display);font-size:.75rem;opacity:.85}
+.ans.d-blanc{border-color:#b9bdb4}
+.ans:hover:not(:disabled){transform:translateY(-2px)}
+.ans:disabled{cursor:default;opacity:.45}
+.ans.right{opacity:1;outline:4px solid var(--good);outline-offset:2px}
+.ans.wrong{opacity:1;outline:4px solid var(--bad);outline-offset:2px}
+.feedback{min-height:84px;padding:14px 16px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:6px}
+.feedback.ok{border-left:6px solid var(--good)}
+.feedback.ko{border-left:6px solid var(--bad)}
+.feedback strong{font-family:var(--font-display);font-size:1.1rem}
+.btn{font:inherit;font-weight:700;cursor:pointer;padding:11px 20px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:hover{filter:brightness(1.08)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.final{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0}
+.final .big{font-family:var(--font-display);font-weight:800;font-size:3.4rem;line-height:1}
+.missed{width:100%;text-align:left;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.missed .res{background:var(--card)}
+
+/* pièges */
+.traps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;counter-reset:t}
+.trap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.trap .bad{color:var(--bad);font-weight:700}
+.trap .fix{color:var(--ink)}
+
+/* education */
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.act{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.act .meta{display:flex;gap:8px;flex-wrap:wrap}
+.act .meta span{font-size:.82rem;font-weight:700;background:var(--soft);padding:2px 10px;border-radius:999px}
+.tips{columns:2 300px;column-gap:28px;margin:18px 0 0;padding-left:20px}
+.tips li{margin-bottom:8px;break-inside:avoid}
+.check{display:grid;gap:8px;margin-top:14px}
+.check label{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);padding:10px 14px;border-radius:12px;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.prog{font-weight:700;margin-top:12px}
+
+/* pratique */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.rule b{display:block;font-family:var(--font-display);font-size:1.5rem;line-height:1.1;margin-bottom:4px}
+footer{margin-top:64px;padding:28px 0 56px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
+footer ul{padding-left:20px;margin:8px 0 0}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a href="#guide">Le guide</a>
+    <a href="#chercher">Où va mon déchet ?</a>
+    <a href="#jeu">Le défi tri</a>
+    <a href="#pieges">Les pièges</a>
+    <a href="#educateur">Ton rôle d'éducateur</a>
+    <a href="#pratique">En pratique</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">5TQ agents d'éducation</span>
+    <h1>Trier à Bruxelles</h1>
+    <p class="lead">Sept destinations, une règle : chaque déchet a sa place. Apprends le tri tel qu'il se fait en Région de Bruxelles-Capitale, teste-toi, puis prépare-toi à l'expliquer aux enfants et aux jeunes que tu accompagneras. Le contenu suit le Mémo-tri 2026 de Bruxelles-Propreté et Fost Plus.</p>
+    <div class="bins" id="bins" aria-label="Les sept destinations"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="guide">
+  <div class="head">
+    <span class="num">1</span>
+    <h2>Le guide : quoi va où</h2>
+    <p class="lead">Le tri est obligatoire pour tous les habitants de la Région. Chaque carte dit ce qui va dedans, ce qui n'y va pas, et ce que devient ensuite le contenu.</p>
+  </div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section id="chercher">
+  <div class="head">
+    <span class="num">2</span>
+    <h2>Où va mon déchet ?</h2>
+    <p class="lead">Tape un mot (« yaourt », « pile », « carton ») ou filtre par destination.</p>
+  </div>
+  <div class="tool">
+    <div class="search">
+      <label for="q">Chercher un déchet</label>
+      <input id="q" type="search" placeholder="Ex. : bouteille, pizza, couche…" autocomplete="off">
+      <div class="filters" id="filters" role="group" aria-label="Filtrer par destination"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+    </div>
+    <div class="results" id="results"></div>
+  </div>
+</section>
+
+<section id="jeu">
+  <div class="head">
+    <span class="num">3</span>
+    <h2>Le défi tri</h2>
+    <p class="lead">Dix déchets, une seule bonne destination. Clique sur la réponse, ou appuie sur les touches 1 à 7 de ton clavier.</p>
+  </div>
+  <div class="tool game" id="game" aria-live="off"></div>
+</section>
+
+<section id="pieges">
+  <div class="head">
+    <span class="num">4</span>
+    <h2>Les huit erreurs les plus fréquentes</h2>
+    <p class="lead">Le mémo de Bruxelles-Propreté et Fost Plus les rappelle, et les équipes de collecte les voient tous les jours. Si tu les évites, tu tries déjà mieux que la moyenne.</p>
+  </div>
+  <div class="traps" id="traps"></div>
+</section>
+
+<section id="educateur">
+  <div class="head">
+    <span class="num">5</span>
+    <h2>Ton rôle d'éducateur</h2>
+    <p class="lead">Un agent d'éducation montre l'exemple au quotidien : au réfectoire, à l'internat, en classe, en excursion. Voici comment transformer ce que tu viens d'apprendre en gestes et en animations.</p>
+  </div>
+  <div class="acts" id="acts"></div>
+  <ol class="tips" id="tips"></ol>
+  <div class="tool" style="margin-top:28px">
+    <h3>Je sais le faire quand…</h3>
+    <div class="check" id="check"></div>
+    <p class="prog" id="prog" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="pratique">
+  <div class="head">
+    <span class="num">6</span>
+    <h2>Sortir ses sacs : les règles de base</h2>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>Les bons sacs</b>Bien fermés et triés par couleur. Un sac ne doit pas dépasser 15 kg.</div>
+    <div class="rule"><b>Le bon jour, la bonne heure</b>Les sacs se sortent la veille au soir, à partir de 18 h. Le calendrier dépend de ton adresse.</div>
+    <div class="rule"><b>Le long de la façade</b>Dépose les sacs contre ta façade, tous visibles. Cartons trop grands : pliés, regroupés et attachés.</div>
+    <div class="rule"><b>Une question ?</b>Appelle le 0800 981 81 (numéro gratuit) ou va sur bruxelles-proprete.be et netbrussel.be.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Contenu basé sur le Mémo-tri 2026 de Bruxelles-Propreté et Fost Plus, complété par les informations de Bruxelles Environnement. Les consignes peuvent évoluer : en cas de doute, la référence reste Bruxelles-Propreté. Les écoles, immeubles à appartements et collectivités peuvent fonctionner avec des conteneurs plutôt que des sacs.</p>
+    <ul>
+      <li><a href="https://www.bruxelles-proprete.be" rel="noopener">Bruxelles-Propreté : calendriers, Recypark, guide de tri</a></li>
+      <li><a href="https://www.netbrussel.be" rel="noopener">Net Brussel (version néerlandophone)</a></li>
+      <li><a href="https://environnement.brussels/blog-citoyen/conseils-pratiques/7-conseils-pour-trier-vos-dechets-de-maniere-optimale" rel="noopener">Bruxelles Environnement : 7 conseils pour trier de manière optimale</a></li>
+      <li><a href="https://environnement.brussels/thematiques/dechets-ressources/vos-obligations/obligation-de-tri-0" rel="noopener">Bruxelles Environnement : obligation de tri</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Données ---------- */
+var DEST = [
+  {id:"blanc",  name:"Sac blanc",  short:"Blanc",  sub:"Déchets résiduels", key:1},
+  {id:"bleu",   name:"Sac bleu",   short:"Bleu",   sub:"PMC : emballages plastique, métal, cartons à boissons", key:2},
+  {id:"jaune",  name:"Sac jaune",  short:"Jaune",  sub:"Papiers et cartons", key:3},
+  {id:"orange", name:"Sac orange", short:"Orange", sub:"Déchets alimentaires", key:4},
+  {id:"vert",   name:"Sac vert",   short:"Vert",   sub:"Déchets de jardin", key:5},
+  {id:"verre",  name:"Bulle à verre", short:"Verre", sub:"Bouteilles et bocaux", key:6},
+  {id:"reprise",name:"Recypark ou point de reprise", short:"Recypark / reprise", sub:"Déchets dangereux, encombrants, reprise en magasin", key:7}
+];
+var D = {}; DEST.forEach(function(d){D[d.id]=d;});
+
+var GUIDE = {
+  blanc:{
+    yes:["Couches","Mégots éteints","Coquilles d'œufs et de moules, os","Surligneurs et marqueurs, brosses à dents","Carton à pizza sale, barquettes et papier d'aluminium","Verre cassé, enveloppé dans du papier","Vêtements tachés, abîmés ou avec des parasites (poux)","Emballages en matériaux mélangés : plaquettes de médicaments, pochettes de compote ou de boisson, nourriture humide pour animaux"],
+    no:["Restes de repas, pain, épluchures (sac orange)","Emballages en plastique, métal et cartons à boissons (sac bleu)","Papier et carton propres (sac jaune)","Objets en plastique, frigolite, appareils (Recypark)","Bouteilles et bocaux en verre (bulle à verre)"],
+    next:"Incinérateur.",
+    note:"C'est ce qui reste quand tout le reste est trié. Bien trié, son volume diminue de deux tiers. Ferme-le bien. Les sacs se vendent en supermarché, en magasin de bricolage et dans les commerces de proximité."
+  },
+  bleu:{
+    yes:["Emballages en plastique : bouteilles, flacons, tubes, pots, barquettes, raviers","Sacs, sachets et films en plastique, jusqu'à 1 m × 1 m","Bidons en plastique jusqu'à 8 L","Emballages métalliques : canettes, boîtes de conserve, barquettes alu, couvercles, capsules, aérosols sans pictogramme de danger","Cartons à boissons (lait, jus, sauce tomate)"],
+    no:["Emballages à bouchon de sécurité enfant (Recypark)","Emballages avec un pictogramme de danger, même vides (Recypark)","Emballages de plus de 8 L (Recypark)","Huile de moteur, pesticides, carburants, colles, peintures, vernis, silicone (Recypark ou Proxy Chimik)","Frigolite et objets en plastique (Recypark)","Emballages en matériaux mélangés (sac blanc)","Bonbonnes de gaz, batteries, piles, appareils électriques (Recypark)"],
+    next:"Centre de tri, puis recyclage.",
+    note:"Vide l'emballage avant de le jeter. Ne laisse jamais de bouteilles ou de flacons accrochés à l'extérieur du sac : au centre de tri, les sacs bleus sont ouverts automatiquement."
+  },
+  jaune:{
+    yes:["Journaux, magazines, publicités","Enveloppes","Boîtes d'œufs et de céréales, rouleaux de papier toilette","Cartons d'emballage"],
+    no:["Carton à pizza sale (sac blanc)","Cartons à boissons (sac bleu)","Film plastique des publicités (sac bleu)","Papier ou carton humide ou sale"],
+    next:"Centre de tri, puis recyclage.",
+    note:"Propre et sec, toujours. Aplatis tes cartons et regroupe-les dans le plus grand : c'est plus facile à collecter, et ils ne s'envolent pas."
+  },
+  orange:{
+    yes:["Pain, légumes, fruits, et leurs épluchures ou trognons","Poireaux, fanes de carottes","Restes de repas (pizza, etc.)","Papier essuie-tout et mouchoirs en papier usagés","Sachets de thé","Terreau (dans un sac en papier)"],
+    no:["Coquilles d'œufs et de moules, os (sac blanc)","Emballages (sac bleu)","Déchets de jardin (sac vert)"],
+    next:"Biométhanisation.",
+    note:"Tri obligatoire depuis le 15 mai 2023. Alternatives au sac orange : un compost individuel ou un compost de quartier."
+  },
+  vert:{
+    yes:["Herbe tondue","Feuilles mortes","Fleurs fanées, pissenlits et mauvaises herbes avec leurs racines","Branches en fagots : 150 cm maximum, 8 cm de diamètre maximum"],
+    no:["Déchets alimentaires et terreau (sac orange)","Fagots rangés dans le sac : ils se posent à côté du sac, bien attachés"],
+    next:"Compostage.",
+    note:"Les sacs verts et orange peuvent partir dans le même camion, mais on continue à les séparer : les deux filières n'ont pas besoin des mêmes proportions."
+  },
+  verre:{
+    yes:["Bouteilles et bocaux en verre incolore : bulle du verre blanc","Bouteilles en verre vert ou brun : bulle du verre coloré","Vides, sans couvercle"],
+    no:["Couvercles et capsules (sac bleu)","Verre cassé : enveloppé dans du papier, sac blanc","Plats à four, verres à pied, miroirs, ampoules, tubes, flacons de parfum, assiettes (Recypark)","Bouteilles consignées (retour au magasin)"],
+    next:"Recyclage en verre neuf.",
+    note:"Les bulles sont accessibles de 7 h à 22 h. Laisser des déchets autour des bulles est interdit et passible d'une amende."
+  },
+  reprise:{
+    yes:["Produits chimiques ménagers avec restes de produit et un pictogramme de danger : corrosif, irritant, dangereux pour l'environnement, inflammable, danger à long terme, toxique","Emballages à bouchon de sécurité enfant, même vides","Peintures, vernis, colles, silicone, huile de moteur, pesticides, carburants","Appareils électriques et électroniques, piles, batteries, ampoules, tubes","Frigolite et objets en plastique : bottes, gants, jouets, seaux, tuyaux, bidons de plus de 8 L","Cartouches d'encre, radiographies, thermomètres, briquets, extincteurs, bouchons de liège","Vêtements, chaussures, linge propres et secs : bulle à vêtements, en sacs fermés de 60 L maximum","Médicaments : pharmacie. Bouteilles consignées : magasin"],
+    no:["Produits dangereux dans le sac bleu ou blanc"],
+    next:"Filières spécialisées : dépollution, recyclage, réemploi.",
+    note:"Par contenant : 6 L maximum pour les produits d'entretien, 10 L pour les huiles et liquides de ce type, 30 L pour la peinture, et 50 L au total. Le Proxy Chimik est un camion de collecte mobile qui passe selon un calendrier."
+  }
+};
+
+/* [nom, destination, explication] */
+var ITEMS = [
+  ["Couche de bébé","blanc","Les couches ne se recyclent pas : sac blanc."],
+  ["Mégot de cigarette éteint","blanc","Toujours bien éteint avant de le jeter."],
+  ["Coquille d'œuf","blanc","Surprise : les coquilles d'œufs vont au sac blanc, pas au sac orange."],
+  ["Coquilles de moules","blanc","Les coquillages vont au sac blanc."],
+  ["Os de poulet","blanc","Les os vont au sac blanc, pas au sac orange."],
+  ["Surligneur usagé","blanc","C'est un objet, pas un emballage : sac blanc."],
+  ["Brosse à dents","blanc","Sac blanc : elle ne va pas dans le bleu."],
+  ["Carton à pizza sale","blanc","Gras et taché, il ne se recycle pas avec le papier : sac blanc."],
+  ["Barquette en aluminium sale","blanc","Seules les barquettes propres vont dans le sac bleu."],
+  ["Rouleau de papier d'aluminium","blanc","Le papier alu va au sac blanc."],
+  ["Verre à boire cassé","blanc","Enveloppe-le dans du papier, puis dans le sac blanc."],
+  ["T-shirt taché et déchiré","blanc","Un vêtement sale ou abîmé ne va pas dans la bulle à vêtements : sac blanc."],
+  ["Plaquette de médicaments vide","blanc","Plastique et aluminium collés : emballage en matériaux mélangés, sac blanc."],
+  ["Pochette de compote","blanc","Matériaux mélangés impossibles à séparer : sac blanc."],
+  ["Pochette de nourriture humide pour chat","blanc","Matériaux mélangés : sac blanc."],
+
+  ["Bouteille d'eau en plastique vide","bleu","Le sac bleu prend les bouteilles et les flacons, avec leur bouchon."],
+  ["Flacon de shampooing vide","bleu","Vide le flacon avant de le jeter."],
+  ["Tube de dentifrice vide","bleu","Un emballage en plastique : sac bleu."],
+  ["Pot de yaourt vide","bleu","Pots et barquettes en plastique : sac bleu."],
+  ["Barquette de viande en plastique","bleu","Barquettes et raviers : sac bleu."],
+  ["Sachet de chips vide","bleu","Un emballage en plastique : sac bleu."],
+  ["Sac plastique de surgelés vide","bleu","Sacs, sachets et films en plastique, jusqu'à 1 m × 1 m : sac bleu."],
+  ["Film plastique autour d'une publicité","bleu","Retire le film : le papier va au sac jaune, le film au sac bleu."],
+  ["Bidon de lessive de 5 litres","bleu","Les bidons jusqu'à 8 litres vont au sac bleu."],
+  ["Canette de soda","bleu","Les emballages métalliques vont dans le sac bleu."],
+  ["Boîte de conserve vide","bleu","Vide-la, elle va au sac bleu."],
+  ["Couvercle métallique de bocal","bleu","Les couvercles et capsules en métal vont au sac bleu."],
+  ["Capsule de bière","bleu","Emballage métallique : sac bleu."],
+  ["Barquette en aluminium propre","bleu","Propre et vide : sac bleu."],
+  ["Capsule de café en aluminium","bleu","Emballage métallique : sac bleu."],
+  ["Bombe de mousse à raser vide","bleu","Aérosol vide et sans pictogramme de danger : sac bleu."],
+  ["Brique de lait","bleu","Les cartons à boissons vont dans le sac bleu, pas dans le jaune."],
+  ["Carton de sauce tomate","bleu","Carton à boisson : sac bleu."],
+
+  ["Journal","jaune","Papier propre et sec : sac jaune."],
+  ["Magazine","jaune","Papier propre et sec : sac jaune."],
+  ["Enveloppe","jaune","Papier : sac jaune."],
+  ["Boîte d'œufs en carton","jaune","Carton propre et sec : sac jaune."],
+  ["Boîte de céréales en carton","jaune","Le carton va au jaune. Le sachet plastique qui était dedans va au bleu."],
+  ["Rouleau de papier toilette vide","jaune","C'est du carton propre : sac jaune."],
+  ["Carton d'emballage de colis","jaune","Aplatis-le et regroupe-le avec les autres dans le plus grand carton."],
+
+  ["Pain rassis","orange","Tous les déchets alimentaires vont au sac orange."],
+  ["Épluchures de légumes","orange","Sac orange."],
+  ["Trognon de pomme","orange","Sac orange."],
+  ["Pelure d'orange","orange","Sac orange."],
+  ["Restes de pizza","orange","Sac orange. Le carton sale va au sac blanc."],
+  ["Poireau et fanes de carottes","orange","Sac orange."],
+  ["Papier essuie-tout usagé","orange","Surprise : il va au sac orange."],
+  ["Mouchoir en papier usagé","orange","Sac orange."],
+  ["Sachet de thé","orange","Sac orange."],
+  ["Citron moisi","orange","Sac orange."],
+  ["Terreau dans un sac en papier","orange","Le terreau va au sac orange."],
+
+  ["Herbe tondue","vert","Déchet de jardin : sac vert."],
+  ["Feuilles mortes","vert","Déchet de jardin : sac vert."],
+  ["Bouquet de fleurs fanées","vert","Déchet de jardin : sac vert."],
+  ["Pissenlit arraché avec ses racines","vert","Sac vert."],
+  ["Fagot de branches de 1 m, attaché","vert","Maximum 150 cm de long et 8 cm de diamètre, posé à côté du sac vert, pas dedans."],
+
+  ["Bocal en verre incolore","verre","Sans couvercle, dans la bulle du verre blanc. Le couvercle va au sac bleu."],
+  ["Bouteille en verre incolore","verre","Vide, dans la bulle du verre blanc."],
+  ["Bouteille en verre vert","verre","Dans la bulle du verre coloré."],
+  ["Bouteille de bière brune sans consigne","verre","Le verre brun va dans la bulle du verre coloré."],
+
+  ["Pot de peinture non vide","reprise","Produit chimique : Recypark ou Proxy Chimik, jamais dans un sac."],
+  ["Bidon d'huile de moteur","reprise","Recypark ou Proxy Chimik."],
+  ["Flacon de pesticide","reprise","Produit dangereux : Recypark ou Proxy Chimik, même presque vide."],
+  ["Tube de colle ou de silicone","reprise","Recypark ou Proxy Chimik."],
+  ["Flacon avec bouchon de sécurité enfant","reprise","Même vide, il va au Recypark ou au Proxy Chimik."],
+  ["Bidon d'antigel de 10 litres","reprise","Plus de 8 litres : il ne va pas dans le sac bleu."],
+  ["Pile usagée","reprise","Appareils, piles et batteries : Recypark."],
+  ["Batterie de voiture","reprise","Recypark."],
+  ["Ampoule","reprise","Les ampoules vont au Recypark, pas à la bulle à verre."],
+  ["Tube néon","reprise","Recypark."],
+  ["Sèche-cheveux","reprise","Appareil électrique : Recypark."],
+  ["Chargeur de téléphone","reprise","Appareil électrique : Recypark."],
+  ["Vieux téléphone portable","reprise","Appareil électronique : Recypark."],
+  ["Morceau de frigolite","reprise","La frigolite va au Recypark."],
+  ["Paire de bottes en caoutchouc","reprise","Objet en plastique ou caoutchouc : Recypark."],
+  ["Seau en plastique","reprise","Un objet, pas un emballage : Recypark."],
+  ["Jouet en plastique","reprise","Les objets en plastique vont au Recypark."],
+  ["Tuyau d'arrosage","reprise","Recypark."],
+  ["Machine à café","reprise","Appareil électrique : Recypark."],
+  ["Plat à four en verre","reprise","Ce verre ne se recycle pas comme celui des bouteilles : Recypark."],
+  ["Verre à pied intact","reprise","Il ne va pas dans la bulle à verre : Recypark."],
+  ["Miroir","reprise","Recypark."],
+  ["Flacon de parfum en verre","reprise","Recypark, pas la bulle à verre."],
+  ["Assiette cassée","reprise","La vaisselle va au Recypark."],
+  ["Cartouche d'encre","reprise","Recypark."],
+  ["Extincteur","reprise","Recypark."],
+  ["Briquet","reprise","Recypark."],
+  ["Bouchon de liège","reprise","Recypark."],
+  ["Bouteille de bière consignée","reprise","Elle retourne au magasin : tu récupères ta consigne."],
+  ["Médicaments non utilisés","reprise","Rapporte-les à la pharmacie."],
+  ["Jeans propre en bon état","reprise","Bulle à vêtements, dans un sac fermé de 60 litres maximum."],
+  ["Peluche propre","reprise","Bulle à vêtements, dans un sac fermé de 60 litres maximum."]
+].map(function(a){return {n:a[0],d:a[1],t:a[2]};});
+
+var TRAPS = [
+  ["Coquilles d'œufs et os dans le sac orange.","Ils vont au sac blanc, avec les coquilles de moules."],
+  ["Carton à pizza sale dans le sac jaune.","Le papier et le carton doivent être propres et secs. Un carton à pizza sale va au sac blanc."],
+  ["Objets en plastique (jouet, seau, botte) dans le sac bleu.","Le sac bleu prend les emballages. Les objets vont au Recypark, tout comme la frigolite."],
+  ["Emballages en matériaux mélangés dans le sac bleu.","Plaquettes de médicaments, pochettes de compote ou de boisson, nourriture humide pour animaux : sac blanc."],
+  ["Bouteilles et flacons accrochés à l'extérieur du sac bleu.","Tout doit être dans le sac : au centre de tri, les sacs bleus sont ouverts automatiquement."],
+  ["Couvercles dans la bulle à verre, ou verre incolore et coloré mélangés.","Les couvercles vont au sac bleu. Le verre incolore et le verre coloré ont chacun leur bulle."],
+  ["Vaisselle, plats à four, verres à pied ou ampoules dans la bulle à verre.","Ils ne se recyclent pas avec le verre d'emballage : Recypark. Un verre cassé s'enveloppe dans du papier, puis va au sac blanc."],
+  ["Produits chimiques, ou flacons à bouchon de sécurité enfant, dans le sac bleu.","Un pictogramme de danger ou un bouchon de sécurité enfant, même sur un emballage vide : Recypark ou Proxy Chimik."]
+];
+
+var ACTS = [
+  {t:"Le jeu des sept destinations",m:["15 min","Groupe de 6 à 12 personnes","Aucun matériel spécial"],
+   p:"Prépare sept bacs ou boîtes colorés. Chacun pioche un objet propre (vrai ou photographié), le dépose dans sa destination et dit pourquoi. Le groupe valide. Rejoue en ajoutant un objet piège (film plastique, couvercle de bocal).",
+   o:"Associer chaque couleur à des gestes concrets."},
+  {t:"La chasse aux intrus",m:["20 min","Réfectoire, classe ou internat","Gants ou photos"],
+   p:"Observe avec le groupe le contenu d'une poubelle de tri, à partir de photos ou avec des gants. Repère les erreurs, explique-les, remets chaque objet au bon endroit. Prends en note les erreurs qui reviennent pour adapter les affiches.",
+   o:"Apprendre à repérer et à corriger une erreur sans pointer une personne."},
+  {t:"Le voyage d'un sac",m:["30 min","Dessin ou carte","Feutres, grandes feuilles"],
+   p:"Chaque sous-groupe suit un sac : le bleu et le jaune vont au centre de tri, l'orange en biométhanisation, le vert au compostage, le blanc à l'incinération. Les jeunes dessinent le trajet et ce que le contenu devient.",
+   o:"Comprendre pourquoi un seul mauvais geste compte."},
+  {t:"L'affiche du coin tri",m:["45 min","Adolescents","Papier, ciseaux, colle"],
+   p:"Les jeunes créent les pictogrammes et les messages qui seront affichés au-dessus des bacs de l'établissement : peu de mots, des dessins clairs, les bonnes couleurs. Teste l'affiche avec un autre groupe avant de l'accrocher.",
+   o:"Impliquer les jeunes dans la solution, pas seulement dans la consigne."}
+];
+
+var TIPS = [
+  "Commence par trois règles, pas par sept. Les enfants retiennent mieux : « bleu pour les emballages, jaune pour le papier, orange pour ce qui se mange ».",
+  "Montre l'objet, ne te contente pas de le nommer. Un objet réel dans la main se range plus vite qu'un mot.",
+  "Corrige le geste, pas la personne : « On essaie ensemble dans le bleu ? » plutôt que « Tu t'es encore trompé ».",
+  "Sois le modèle. Si tu tries devant eux au réfectoire, tu as déjà fait la moitié du travail.",
+  "Explique le « pourquoi » en une phrase : ce que devient le déchet. C'est ce qui donne du sens à la consigne.",
+  "Respecte les consignes de ton établissement. Une école ou une institution peut utiliser des conteneurs au lieu des sacs, et le même tri s'y applique.",
+  "En cas de doute, cherche ensemble sur le site de Bruxelles-Propreté. Dire « je vérifie » est un bon exemple aussi."
+];
+
+var CHECK = [
+  "Citer les sept destinations et dire ce qui va dans chacune",
+  "Expliquer la différence entre le sac bleu et le sac jaune",
+  "Dire où vont les restes de repas, et pourquoi pas dans le sac blanc",
+  "Préparer correctement une bouteille en verre et un bocal avant la bulle à verre",
+  "Reconnaître trois déchets qui vont au Recypark ou en reprise",
+  "Citer trois surprises du sac blanc (coquilles d'œufs, os, carton à pizza sale)",
+  "Expliquer les règles pour sortir ses sacs (veille 18 h, 15 kg, sacs visibles)",
+  "Animer un mini-jeu de tri de 15 minutes avec un groupe"
+];
+
+/* ---------- Utilitaires ---------- */
+function $(id){return document.getElementById(id);}
+function chip(id,label){return '<span class="chip d-'+id+'">'+(label||D[id].name)+'</span>';}
+function norm(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function store(k,v){try{if(v===undefined){return localStorage.getItem(k);}localStorage.setItem(k,v);}catch(e){return null;}}
+
+/* ---------- Hero + guide ---------- */
+$("bins").innerHTML = DEST.map(function(d){
+  return '<a class="bin d-'+d.id+'" href="#card-'+d.id+'"><b>'+d.name+'</b><span>'+d.sub+'</span></a>';
+}).join("");
+
+$("cards").innerHTML = DEST.map(function(d){
+  var g = GUIDE[d.id];
+  return '<article class="card d-'+d.id+'" id="card-'+d.id+'">'+
+    '<header><h3>'+d.name+'</h3><p>'+d.sub+'</p></header>'+
+    '<div class="body">'+
+      '<div><span class="lbl y">Oui</span><ul class="tight y">'+g.yes.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>'+
+      '<div><span class="lbl n">Non</span><ul class="tight n">'+g.no.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>'+
+      '<p class="note">'+g.note+'</p>'+
+      '<p class="next"><b>Ensuite :</b> '+g.next+'</p>'+
+    '</div></article>';
+}).join("");
+
+/* ---------- Recherche ---------- */
+var activeFilter = null;
+function renderFilters(){
+  $("filters").innerHTML = '<button class="fbtn" type="button" data-f="" aria-pressed="'+(activeFilter===null)+'">Tout</button>'+
+    DEST.map(function(d){return '<button class="fbtn" type="button" data-f="'+d.id+'" aria-pressed="'+(activeFilter===d.id)+'">'+d.short+'</button>';}).join("");
+}
+function renderResults(){
+  var q = norm($("q").value.trim());
+  var list = ITEMS.filter(function(it){
+    if(activeFilter && it.d!==activeFilter){return false;}
+    return !q || norm(it.n).indexOf(q)>-1 || norm(it.t).indexOf(q)>-1;
+  });
+  $("count").textContent = list.length+" déchet"+(list.length>1?"s":"")+" affiché"+(list.length>1?"s":"")+" sur "+ITEMS.length;
+  if(!list.length){
+    $("results").innerHTML = '<div class="empty" style="grid-column:1/-1">Aucun résultat. Essaie un autre mot, ou vérifie sur le site de Bruxelles-Propreté si ton déchet n\'est pas dans cette liste.</div>';
+    return;
+  }
+  $("results").innerHTML = list.map(function(it){
+    return '<div class="res"><b>'+it.n+'</b>'+chip(it.d)+'<p>'+it.t+'</p></div>';
+  }).join("");
+}
+$("filters").addEventListener("click",function(e){
+  var b = e.target.closest("button"); if(!b){return;}
+  activeFilter = b.getAttribute("data-f") || null;
+  renderFilters(); renderResults();
+});
+$("q").addEventListener("input",renderResults);
+renderFilters(); renderResults();
+
+/* ---------- Jeu ---------- */
+var G = {deck:[],i:0,score:0,streak:0,best:0,answered:false,missed:[],done:false,reviewing:false};
+var TOTAL = 10;
+
+function buildDeck(){
+  var picked = [], rest = ITEMS.slice();
+  DEST.forEach(function(d){
+    var pool = ITEMS.filter(function(x){return x.d===d.id;});
+    var p = pool[Math.floor(Math.random()*pool.length)];
+    picked.push(p);
+    rest.splice(rest.indexOf(p),1);
+  });
+  picked = picked.concat(shuffle(rest).slice(0,TOTAL-picked.length));
+  return shuffle(picked);
+}
+function startGame(deck){
+  G.reviewing = !!deck;
+  G.deck = deck || buildDeck();
+  G.i = 0; G.score = 0; G.streak = 0; G.best = 0; G.answered = false; G.missed = []; G.done = false;
+  renderGame();
+}
+function renderGame(){
+  var el = $("game");
+  if(G.done){ renderFinal(); return; }
+  var cur = G.deck[G.i], n = G.deck.length;
+  el.innerHTML =
+    '<div class="gtop"><div class="stats"><span>Question '+(G.i+1)+' / '+n+'</span><span>Score : '+G.score+'</span><span>Série : '+G.streak+'</span></div>'+
+    '<button class="btn ghost" type="button" id="restart">Nouvelle partie</button></div>'+
+    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+n+'" aria-valuenow="'+G.i+'"><i style="width:'+(G.i/n*100)+'%"></i></div>'+
+    '<div class="item"><small>Où va ce déchet ?</small><h3>'+cur.n+'</h3></div>'+
+    '<div class="answers" role="group" aria-label="Choisis la destination">'+
+      DEST.map(function(d){return '<button type="button" class="ans d-'+d.id+'" data-d="'+d.id+'"><kbd>Touche '+d.key+'</kbd>'+d.short+'</button>';}).join("")+
+    '</div>'+
+    '<div class="feedback" id="fb" role="status"><span>Choisis une destination.</span></div>'+
+    '<div class="row" id="nextrow"></div>';
+  $("restart").addEventListener("click",function(){startGame();});
+  Array.prototype.forEach.call(el.querySelectorAll(".ans"),function(b){
+    b.addEventListener("click",function(){answer(b.getAttribute("data-d"));});
+  });
+  G.answered = false;
+}
+function answer(id){
+  if(G.answered || G.done){return;}
+  G.answered = true;
+  var cur = G.deck[G.i], ok = id===cur.d;
+  if(ok){G.score++;G.streak++;if(G.streak>G.best){G.best=G.streak;}}else{G.streak=0;G.missed.push(cur);}
+  Array.prototype.forEach.call($("game").querySelectorAll(".ans"),function(b){
+    var d=b.getAttribute("data-d"); b.disabled = true;
+    if(d===cur.d){b.classList.add("right");}
+    else if(d===id){b.classList.add("wrong");}
+  });
+  var fb = $("fb");
+  fb.className = "feedback "+(ok?"ok":"ko");
+  fb.innerHTML = '<strong>'+(ok?"Bien joué !":"Pas tout à fait.")+'</strong><span>'+(ok?"":"Bonne réponse : ")+chip(cur.d)+'</span><span>'+cur.t+'</span>';
+  var last = G.i===G.deck.length-1;
+  $("nextrow").innerHTML = '<button class="btn" type="button" id="next">'+(last?"Voir mon résultat":"Question suivante")+'</button>';
+  var nb = $("next");
+  nb.addEventListener("click",function(){
+    if(last){G.done=true;}else{G.i++;}
+    renderGame();
+    var h = $("game").querySelector(".item h3"); if(h){h.setAttribute("tabindex","-1");}
+  });
+  nb.focus({preventScroll:true});
+  var stats = $("game").querySelector(".stats");
+  stats.innerHTML = '<span>Question '+(G.i+1)+' / '+G.deck.length+'</span><span>Score : '+G.score+'</span><span>Série : '+G.streak+'</span>';
+}
+function renderFinal(){
+  var n = G.deck.length, s = G.score;
+  var msg = s===n ? "Sans faute. Tu peux animer un atelier tri !" :
+            s>=Math.ceil(n*0.8) ? "Très solide. Quelques détails à revoir." :
+            s>=Math.ceil(n*0.5) ? "Bon début. Relis les cartes des destinations où tu as hésité." :
+            "Ce n'est que le début : parcours le guide, puis rejoue.";
+  var best = parseInt(store("tri-best")||"0",10);
+  var line = "";
+  if(!G.reviewing){
+    if(s>best){store("tri-best",String(s)); line = '<p>Nouveau record personnel sur cet appareil : '+s+' / '+n+'.</p>';}
+    else if(best){line = '<p>Ton record sur cet appareil : '+best+' / '+n+'.</p>';}
+  }
+  $("game").innerHTML =
+    '<div class="final"><div class="big">'+s+' / '+n+'</div><p>'+msg+'</p>'+
+    '<p>Meilleure série : '+G.best+' bonne'+(G.best>1?"s":"")+' réponse'+(G.best>1?"s":"")+' d\'affilée.</p>'+line+
+    (G.missed.length ? '<h3 style="margin-top:8px">À revoir</h3><div class="missed">'+G.missed.map(function(it){return '<div class="res"><b>'+it.n+'</b>'+chip(it.d)+'<p>'+it.t+'</p></div>';}).join("")+'</div>' : '')+
+    '<div class="row"><button class="btn" type="button" id="again">Rejouer</button>'+
+    (G.missed.length?'<button class="btn ghost" type="button" id="redo">Refaire mes erreurs</button>':'')+'</div></div>';
+  $("again").addEventListener("click",function(){startGame();});
+  if($("redo")){$("redo").addEventListener("click",function(){startGame(shuffle(G.missed));});}
+}
+document.addEventListener("keydown",function(e){
+  var t = e.target && e.target.tagName;
+  if(t==="INPUT"||t==="TEXTAREA"||e.ctrlKey||e.metaKey||e.altKey){return;}
+  var k = parseInt(e.key,10);
+  if(k>=1 && k<=7 && !G.answered && !G.done){
+    answer(DEST[k-1].id);
+  }
+});
+startGame();
+
+/* ---------- Pièges ---------- */
+$("traps").innerHTML = TRAPS.map(function(t,i){
+  return '<div class="trap"><span class="num">Erreur '+(i+1)+'</span><p class="bad">'+t[0]+'</p><p class="fix">'+t[1]+'</p></div>';
+}).join("");
+
+/* ---------- Éducateur ---------- */
+$("acts").innerHTML = ACTS.map(function(a){
+  return '<article class="act"><h3>'+a.t+'</h3><div class="meta">'+a.m.map(function(x){return '<span>'+x+'</span>';}).join("")+'</div><p>'+a.p+'</p><p><b>Objectif :</b> '+a.o+'</p></article>';
+}).join("");
+$("tips").innerHTML = TIPS.map(function(t){return '<li>'+t+'</li>';}).join("");
+
+var saved = {};
+try{saved = JSON.parse(store("tri-check")||"{}")||{};}catch(e){saved={};}
+$("check").innerHTML = CHECK.map(function(c,i){
+  return '<label for="chk'+i+'"><input type="checkbox" id="chk'+i+'" data-i="'+i+'"'+(saved[i]?" checked":"")+'><span>'+c+'</span></label>';
+}).join("");
+function updateProg(){
+  var n = $("check").querySelectorAll("input:checked").length;
+  $("prog").textContent = n+" compétence"+(n>1?"s":"")+" sur "+CHECK.length+" maîtrisée"+(n>1?"s":"");
+}
+$("check").addEventListener("change",function(e){
+  var i = e.target.getAttribute("data-i"); if(i===null){return;}
+  saved[i] = e.target.checked; store("tri-check",JSON.stringify(saved)); updateProg();
+});
+updateProg();
+
+})();
+</script>
+</body>
+</html>
